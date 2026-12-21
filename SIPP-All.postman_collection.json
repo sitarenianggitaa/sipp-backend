@@ -1,0 +1,1813 @@
+{
+  "info": {
+    "_postman_id": "b5a6c7d8-e9f0-1234-5678-90abcdef1234",
+    "name": "SIPP API Collection",
+    "description": "Collection lengkap semua endpoint SIPP.\n\nURUTAN WAJIB:\n00 → 22 (top-to-bottom)\n\nCATATAN:\n• Folder 00 wajib pertama — login & ganti password semua role\n• Folder 20 (toggle off) WAJIB setelah folder 08 & 09 (karena revoke token operator)\n• Folder 21 (cleanup) WAJIB sebelum 22 (logout)\n• Beberapa request butuh FILE ATTACH manual (form-data)\n• Butuh DB fresh dari `php artisan migrate:fresh --seed`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00. AUTHENTICATION",
+      "item": [
+        {
+          "name": "0.1 Login Superadmin",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.token) pm.collectionVariables.set('token_super', json.data.token);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"nip\": \"198001012005011001\",\n    \"password\": \"05011001\"\n}"},
+            "url": {"raw":"{{base_url}}/api/auth/login","host":["{{base_url}}"],"path":["api","auth","login"]}
+          }
+        },
+        {
+          "name": "0.2 Change Password Superadmin (WAJIB)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Message = berhasil', () => pm.expect((pm.response.json().message||'').toLowerCase()).to.match(/berhasil/));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"current_password\": \"05011001\",\n    \"password\": \"SuperNewPass123!\",\n    \"password_confirmation\": \"SuperNewPass123!\"\n}"},
+            "url": {"raw":"{{base_url}}/api/auth/change-password","host":["{{base_url}}"],"path":["api","auth","change-password"]}
+          }
+        },
+        {
+          "name": "0.3 Login Admin",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.token) pm.collectionVariables.set('token_admin', json.data.token);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"nip\": \"198502022010011002\",\n    \"password\": \"10011002\"\n}"},
+            "url": {"raw":"{{base_url}}/api/auth/login","host":["{{base_url}}"],"path":["api","auth","login"]}
+          }
+        },
+        {
+          "name": "0.4 Change Password Admin (WAJIB)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"current_password\": \"10011002\",\n    \"password\": \"AdminNewPass123!\",\n    \"password_confirmation\": \"AdminNewPass123!\"\n}"},
+            "url": {"raw":"{{base_url}}/api/auth/change-password","host":["{{base_url}}"],"path":["api","auth","change-password"]}
+          }
+        },
+        {
+          "name": "0.5 Login Operator (Seeder)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.token) pm.collectionVariables.set('token_operator_seeder', json.data.token);",
+            "if (json.data && json.data.user && json.data.user.id) pm.collectionVariables.set('operator_seeder_id', json.data.user.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"nip\": \"199304072018011007\",\n    \"password\": \"18011007\"\n}"},
+            "url": {"raw":"{{base_url}}/api/auth/login","host":["{{base_url}}"],"path":["api","auth","login"]}
+          }
+        },
+        {
+          "name": "0.6 Change Password Operator (Seeder)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_operator_seeder}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"current_password\": \"18011007\",\n    \"password\": \"OperatorSeedNewPass123!\",\n    \"password_confirmation\": \"OperatorSeedNewPass123!\"\n}"},
+            "url": {"raw":"{{base_url}}/api/auth/change-password","host":["{{base_url}}"],"path":["api","auth","change-password"]}
+          }
+        },
+        {
+          "name": "0.7 Verify Me Admin (must_change_password=false)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('must_change_password = false', () => pm.expect(pm.response.json().data.must_change_password).to.be.false);",
+            "pm.test('Role = admin', () => pm.expect(pm.response.json().data.role).to.eql('admin'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/auth/me","host":["{{base_url}}"],"path":["api","auth","me"]}
+          }
+        },
+        {
+          "name": "0.8 Login GAGAL (trigger auth.login.failed log)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 422', () => pm.response.to.have.status(422));",
+            "pm.test('Error di field nip', () => pm.expect(pm.response.json().errors).to.have.property('nip'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"nip\": \"198502022010011002\",\n    \"password\": \"salah_total\"\n}"},
+            "url": {"raw":"{{base_url}}/api/auth/login","host":["{{base_url}}"],"path":["api","auth","login"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "01. SUPERADMIN - BIDANG & MANAJEMEN AKUN",
+      "item": [
+        {
+          "name": "1.1 Create Bidang",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.id) pm.collectionVariables.set('bidang_id', json.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama_bidang\": \"Bidang Smoke Test {{$timestamp}}\",\n    \"deskripsi\": \"Deskripsi testing\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/bidang","host":["{{base_url}}"],"path":["api","admin","bidang"]}
+          }
+        },
+        {
+          "name": "1.2 Create User (Operator Baru)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.id) pm.collectionVariables.set('user_id', json.data.id);",
+            "if (json.data && json.data.nip) pm.collectionVariables.set('user_nip', json.data.nip);",
+            "pm.test('must_change_password = true', () => pm.expect(json.data.must_change_password).to.be.true);",
+            "pm.test('is_active = true', () => pm.expect(json.data.is_active).to.be.true);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nip\": \"199909092020091001\",\n    \"name\": \"Operator Smoke Test\",\n    \"role\": \"operator\",\n    \"bidang_id\": \"{{bidang_id}}\",\n    \"is_active\": true\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/users","host":["{{base_url}}"],"path":["api","admin","users"]}
+          }
+        },
+        {
+          "name": "1.3 Update User (Ubah Nama)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nip\": \"199909092020091001\",\n    \"name\": \"Operator Smoke Updated\",\n    \"role\": \"operator\",\n    \"bidang_id\": \"{{bidang_id}}\",\n    \"is_active\": true\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/users/{{user_id}}","host":["{{base_url}}"],"path":["api","admin","users","{{user_id}}"]}
+          }
+        },
+        {
+          "name": "1.4 Login Operator Baru",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.token) pm.collectionVariables.set('token_operator_baru', json.data.token);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"nip\": \"199909092020091001\",\n    \"password\": \"20091001\"\n}"},
+            "url": {"raw":"{{base_url}}/api/auth/login","host":["{{base_url}}"],"path":["api","auth","login"]}
+          }
+        },
+        {
+          "name": "1.5 Change Password Operator Baru",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_operator_baru}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"current_password\": \"20091001\",\n    \"password\": \"NewPassword123!\",\n    \"password_confirmation\": \"NewPassword123!\"\n}"},
+            "url": {"raw":"{{base_url}}/api/auth/change-password","host":["{{base_url}}"],"path":["api","auth","change-password"]}
+          }
+        },
+        {
+          "name": "1.6 Get User List",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var j = pm.response.json();",
+            "pm.test('data array', () => pm.expect(j.data).to.be.an('array'));",
+            "pm.test('Ada operator baru', () => pm.expect(j.data.find(u=>u.id===pm.collectionVariables.get('user_id'))).to.exist);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/users","host":["{{base_url}}"],"path":["api","admin","users"]}
+          }
+        },
+        {
+          "name": "1.7 Get Bidang List",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Ada bidang dari 1.1', () => pm.expect(pm.response.json().data.find(b=>b.id===pm.collectionVariables.get('bidang_id'))).to.exist);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/bidang","host":["{{base_url}}"],"path":["api","admin","bidang"]}
+          }
+        },
+        {
+          "name": "1.8 Update Bidang",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Nama berubah', () => pm.expect(pm.response.json().data.nama_bidang).to.include('Updated'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama_bidang\": \"Bidang Smoke Test Updated {{$timestamp}}\",\n    \"deskripsi\": \"Deskripsi updated\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/bidang/{{bidang_id}}","host":["{{base_url}}"],"path":["api","admin","bidang","{{bidang_id}}"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. ADMIN - PENGATURAN",
+      "item": [
+        {
+          "name": "2.1 Get Pengaturan",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaturan","host":["{{base_url}}"],"path":["api","admin","pengaturan"]}
+          }
+        },
+        {
+          "name": "2.2 Update Pengaturan",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"kontak_alamat\": \"Jl. Udayana No.1 Singaraja\",\n    \"kontak_telepon\": \"0362-123456\",\n    \"kontak_email\": \"bkpsdm@buleleng.go.id\",\n    \"kontak_jam\": \"Senin-Jumat 08.00-16.00\",\n    \"jumlah_pegawai\": 120,\n    \"kartu_pengaduan\": true,\n    \"kartu_survei\": true,\n    \"kartu_pegawai\": true,\n    \"kartu_kontak\": true,\n    \"kepala_badan_nama\": \"Nama Kepala\",\n    \"kepala_badan_nip\": \"197001012000011001\",\n    \"kepala_badan_jabatan\": \"Kepala BKPSDM\",\n    \"kepala_badan_pangkat\": \"Pembina Utama Muda (IV/c)\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/pengaturan","host":["{{base_url}}"],"path":["api","admin","pengaturan"]}
+          }
+        },
+        {
+          "name": "2.3 Upload Aset PDF (kop) — attach PNG/JPG manual",
+          "event": [{"listen":"test","script":{"exec":[
+            "if (pm.response.code === 200 || pm.response.code === 201) {",
+            "  pm.test('Status 200/201', () => pm.expect([200,201]).to.include(pm.response.code));",
+            "} else if (pm.response.code === 422) {",
+            "  console.warn('⚠️ File belum di-attach. Attach PNG/JPG <2MB di Body > form-data > file.');",
+            "  pm.test('SKIP — file belum di-attach', () => pm.expect(true).to.be.true);",
+            "} else {",
+            "  pm.test('Response unexpected', () => pm.expect(false).to.be.true);",
+            "}"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"formdata","formdata":[
+              {"key":"jenis","value":"kop","type":"text"},
+              {"key":"file","type":"file","src":[]}
+            ]},
+            "url": {"raw":"{{base_url}}/api/admin/pengaturan/aset-pdf","host":["{{base_url}}"],"path":["api","admin","pengaturan","aset-pdf"]}
+          }
+        },
+        {
+          "name": "2.4 Delete Aset PDF (kop)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaturan/aset-pdf?jenis=kop","host":["{{base_url}}"],"path":["api","admin","pengaturan","aset-pdf"],"query":[{"key":"jenis","value":"kop"}]}
+          }
+        },
+        {
+          "name": "2.5 Upload Logo — attach PNG/JPG manual",
+          "event": [{"listen":"test","script":{"exec":[
+            "if (pm.response.code === 200) {",
+            "  pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "  pm.collectionVariables.set('logo_path', pm.response.json().data.logo_path);",
+            "} else if (pm.response.code === 422) {",
+            "  console.warn('⚠️ File belum di-attach. Attach PNG/JPG/WEBP <500KB di Body > form-data > logo.');",
+            "  pm.test('SKIP — file belum di-attach', () => pm.expect(true).to.be.true);",
+            "} else {",
+            "  pm.test('Response unexpected', () => pm.expect(false).to.be.true);",
+            "}"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"formdata","formdata":[{"key":"logo","type":"file","src":[]}]},
+            "url": {"raw":"{{base_url}}/api/admin/pengaturan/logo","host":["{{base_url}}"],"path":["api","admin","pengaturan","logo"]}
+          }
+        },
+        {
+          "name": "2.6 Delete Logo",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaturan/logo","host":["{{base_url}}"],"path":["api","admin","pengaturan","logo"]}
+          }
+        },
+        {
+          "name": "2.7 Update Running Text",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"running_text\": \"Smoke test berjalan lancar\",\n    \"running_text_aktif\": true\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/pengaturan/running-text","host":["{{base_url}}"],"path":["api","admin","pengaturan","running-text"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. ADMIN - KATEGORI LAYANAN",
+      "item": [
+        {
+          "name": "3.1 Create Kategori Layanan",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.id) pm.collectionVariables.set('kategori_layanan_id', json.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama_kategori\": \"Kategori Smoke Test {{$timestamp}}\",\n    \"urutan\": 99\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/kategori-layanan","host":["{{base_url}}"],"path":["api","admin","kategori-layanan"]}
+          }
+        },
+        {
+          "name": "3.2 Get Kategori Layanan List",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var j = pm.response.json();",
+            "pm.test('meta pagination', () => pm.expect(j).to.have.property('meta'));",
+            "pm.test('Ada kategori dari 3.1', () => pm.expect(j.data.find(k=>k.id===pm.collectionVariables.get('kategori_layanan_id'))).to.exist);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/kategori-layanan","host":["{{base_url}}"],"path":["api","admin","kategori-layanan"]}
+          }
+        },
+        {
+          "name": "3.3 Get Kategori Layanan Detail",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya nama_kategori', () => pm.expect(pm.response.json().data).to.have.property('nama_kategori'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/kategori-layanan/{{kategori_layanan_id}}","host":["{{base_url}}"],"path":["api","admin","kategori-layanan","{{kategori_layanan_id}}"]}
+          }
+        },
+        {
+          "name": "3.4 Update Kategori Layanan",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Nama berubah', () => pm.expect(pm.response.json().data.nama_kategori).to.include('Revisi'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama_kategori\": \"Kategori Smoke Test Revisi {{$timestamp}}\",\n    \"urutan\": 98\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/kategori-layanan/{{kategori_layanan_id}}","host":["{{base_url}}"],"path":["api","admin","kategori-layanan","{{kategori_layanan_id}}"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. ADMIN - LAYANAN",
+      "item": [
+        {
+          "name": "4.1 Create Layanan",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.id) pm.collectionVariables.set('layanan_id', json.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"kategori_layanan_id\": \"{{kategori_layanan_id}}\",\n    \"judul\": \"Layanan Smoke Test {{$timestamp}}\",\n    \"deskripsi\": \"Deskripsi singkat\",\n    \"isi\": \"Isi lengkap\",\n    \"syarat\": [\"Syarat A\"],\n    \"estimasi_waktu\": \"3 Hari\",\n    \"status\": \"published\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/layanan","host":["{{base_url}}"],"path":["api","admin","layanan"]}
+          }
+        },
+        {
+          "name": "4.2 Get Layanan List (Admin)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Ada layanan dari 4.1', () => pm.expect(pm.response.json().data.find(l=>l.id===pm.collectionVariables.get('layanan_id'))).to.exist);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/layanan","host":["{{base_url}}"],"path":["api","admin","layanan"]}
+          }
+        },
+        {
+          "name": "4.3 Get Layanan Detail (Admin)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya judul', () => pm.expect(pm.response.json().data).to.have.property('judul'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/layanan/{{layanan_id}}","host":["{{base_url}}"],"path":["api","admin","layanan","{{layanan_id}}"]}
+          }
+        },
+        {
+          "name": "4.4 Update Layanan",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status = draft', () => pm.expect(pm.response.json().data.status).to.eql('draft'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"kategori_layanan_id\": \"{{kategori_layanan_id}}\",\n    \"judul\": \"Layanan Smoke Test Updated {{$timestamp}}\",\n    \"deskripsi\": \"Deskripsi updated\",\n    \"isi\": \"Isi updated\",\n    \"syarat\": [\"Syarat Baru\"],\n    \"estimasi_waktu\": \"5 Hari\",\n    \"status\": \"draft\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/layanan/{{layanan_id}}","host":["{{base_url}}"],"path":["api","admin","layanan","{{layanan_id}}"]}
+          }
+        },
+        {
+          "name": "4.5 Toggle Status Layanan (Draft → Published)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status = published', () => pm.expect(pm.response.json().data.status).to.eql('published'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/layanan/{{layanan_id}}/toggle-status","host":["{{base_url}}"],"path":["api","admin","layanan","{{layanan_id}}","toggle-status"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. ADMIN - DOKUMEN",
+      "item": [
+        {
+          "name": "5.1 Upload Dokumen Pelayanan — attach PDF/DOCX manual",
+          "event": [{"listen":"test","script":{"exec":[
+            "if (pm.response.code === 201) {",
+            "  pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "  pm.collectionVariables.set('dokumen_id', pm.response.json().data.id);",
+            "} else if (pm.response.code === 422) {",
+            "  console.warn('⚠️ File belum di-attach. Attach PDF/DOC/DOCX <10MB di Body > form-data > file.');",
+            "  pm.test('SKIP — file belum di-attach', () => pm.expect(true).to.be.true);",
+            "} else {",
+            "  pm.test('Response unexpected', () => pm.expect(false).to.be.true);",
+            "}"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"formdata","formdata":[
+              {"key":"layanan_info_id","value":"{{layanan_id}}","type":"text"},
+              {"key":"jenis","value":"SOP","type":"text"},
+              {"key":"file","type":"file","src":[]}
+            ]},
+            "url": {"raw":"{{base_url}}/api/admin/dokumen","host":["{{base_url}}"],"path":["api","admin","dokumen"]}
+          }
+        },
+        {
+          "name": "5.2 Get Dokumen List (filter layanan)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('meta pagination', () => pm.expect(pm.response.json()).to.have.property('meta'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/dokumen?layanan_info_id={{layanan_id}}","host":["{{base_url}}"],"path":["api","admin","dokumen"],"query":[{"key":"layanan_info_id","value":"{{layanan_id}}"}]}
+          }
+        },
+        {
+          "name": "5.3 Download Dokumen (Publik)",
+          "event": [{"listen":"test","script":{"exec":[
+            "var dokId = pm.collectionVariables.get('dokumen_id');",
+            "if (!dokId) { pm.test('SKIP — dokumen_id kosong', () => pm.expect(true).to.be.true); return; }",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/octet-stream"}],
+            "url": {"raw":"{{base_url}}/api/public/dokumen/{{dokumen_id}}/unduh","host":["{{base_url}}"],"path":["api","public","dokumen","{{dokumen_id}}","unduh"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. ADMIN - KATEGORI PENGADUAN",
+      "item": [
+        {
+          "name": "6.1 Create Kategori Pengaduan",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.id) pm.collectionVariables.set('kategori_pengaduan_id', json.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama_kategori\": \"Pengaduan Smoke Test {{$timestamp}}\",\n    \"urutan\": 1,\n    \"bidang_id\": \"{{bidang_id}}\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/kategori-pengaduan","host":["{{base_url}}"],"path":["api","admin","kategori-pengaduan"]}
+          }
+        },
+        {
+          "name": "6.2 Get Kategori Pengaduan List",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Ada kategori dari 6.1', () => pm.expect(pm.response.json().data.find(k=>k.id===pm.collectionVariables.get('kategori_pengaduan_id'))).to.exist);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/kategori-pengaduan","host":["{{base_url}}"],"path":["api","admin","kategori-pengaduan"]}
+          }
+        },
+        {
+          "name": "6.3 Get Kategori Pengaduan Detail",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya nama_kategori', () => pm.expect(pm.response.json().data).to.have.property('nama_kategori'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/kategori-pengaduan/{{kategori_pengaduan_id}}","host":["{{base_url}}"],"path":["api","admin","kategori-pengaduan","{{kategori_pengaduan_id}}"]}
+          }
+        },
+        {
+          "name": "6.4 Update Kategori Pengaduan",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Nama berubah', () => pm.expect(pm.response.json().data.nama_kategori).to.include('Revisi'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama_kategori\": \"Pengaduan Smoke Revisi {{$timestamp}}\",\n    \"urutan\": 2,\n    \"bidang_id\": \"{{bidang_id}}\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/kategori-pengaduan/{{kategori_pengaduan_id}}","host":["{{base_url}}"],"path":["api","admin","kategori-pengaduan","{{kategori_pengaduan_id}}"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. ADMIN - PORTAL APLIKASI",
+      "item": [
+        {
+          "name": "7.1 Create Portal",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.id) pm.collectionVariables.set('portal_id', json.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama\": \"Portal Smoke Test {{$timestamp}}\",\n    \"deskripsi_singkat\": \"D\",\n    \"url\": \"https://test.com\",\n    \"urutan\": 99,\n    \"status\": true\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/portal","host":["{{base_url}}"],"path":["api","admin","portal"]}
+          }
+        },
+        {
+          "name": "7.2 Get Portal List",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Ada portal dari 7.1', () => pm.expect(pm.response.json().data.find(p=>p.id===pm.collectionVariables.get('portal_id'))).to.exist);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/portal","host":["{{base_url}}"],"path":["api","admin","portal"]}
+          }
+        },
+        {
+          "name": "7.3 Get Portal Detail",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya nama', () => pm.expect(pm.response.json().data).to.have.property('nama'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/portal/{{portal_id}}","host":["{{base_url}}"],"path":["api","admin","portal","{{portal_id}}"]}
+          }
+        },
+        {
+          "name": "7.4 Update Portal",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Nama berubah', () => pm.expect(pm.response.json().data.nama).to.include('Updated'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama\": \"Portal Smoke Updated {{$timestamp}}\",\n    \"deskripsi_singkat\": \"Deskripsi updated\",\n    \"url\": \"https://updated.com\",\n    \"urutan\": 98,\n    \"status\": true\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/portal/{{portal_id}}","host":["{{base_url}}"],"path":["api","admin","portal","{{portal_id}}"]}
+          }
+        },
+        {
+          "name": "7.5 Toggle Status Portal",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/portal/{{portal_id}}/toggle-status","host":["{{base_url}}"],"path":["api","admin","portal","{{portal_id}}","toggle-status"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. PENGADUAN FLOW (PUBLIC + ADMIN + OPERATOR)",
+      "item": [
+        {
+          "name": "8.1 Submit Pengaduan (Publik)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.kode_tiket) pm.collectionVariables.set('kode_tiket', json.data.kode_tiket);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"kategori_id\": \"{{kategori_pengaduan_id}}\",\n    \"isi_pengaduan\": \"Ini adalah isi pengaduan smoke test minimal dua puluh karakter.\"\n}"},
+            "url": {"raw":"{{base_url}}/api/public/pengaduan","host":["{{base_url}}"],"path":["api","public","pengaduan"]}
+          }
+        },
+        {
+          "name": "8.2 Admin Get ID Pengaduan Baru",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var json = pm.response.json();",
+            "if (json.data && json.data.length > 0) pm.collectionVariables.set('pengaduan_id', json.data[0].id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan?status=baru","host":["{{base_url}}"],"path":["api","admin","pengaduan"],"query":[{"key":"status","value":"baru"}]}
+          }
+        },
+        {
+          "name": "8.3 Admin Forward ke Operator Baru",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"operator_id\": \"{{user_id}}\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan/{{pengaduan_id}}/forward","host":["{{base_url}}"],"path":["api","admin","pengaduan","{{pengaduan_id}}","forward"]}
+          }
+        },
+        {
+          "name": "8.4 Operator Balas Pengaduan",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 201', () => pm.response.to.have.status(201));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_operator_baru}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"isi_balasan\": \"Balasan smoke test dari operator.\"\n}"},
+            "url": {"raw":"{{base_url}}/api/operator/pengaduan/{{pengaduan_id}}/balas","host":["{{base_url}}"],"path":["api","operator","pengaduan","{{pengaduan_id}}","balas"]}
+          }
+        },
+        {
+          "name": "8.5 Operator Minta Konfirmasi",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_operator_baru}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"status\": \"menunggu_konfirmasi\"\n}"},
+            "url": {"raw":"{{base_url}}/api/operator/pengaduan/{{pengaduan_id}}/status","host":["{{base_url}}"],"path":["api","operator","pengaduan","{{pengaduan_id}}","status"]}
+          }
+        },
+        {
+          "name": "8.6 Pengadu Feedback (Auto Selesai)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status selesai', () => pm.expect(pm.response.json().data.status).to.eql('selesai'));",
+            "pm.test('close_type = feedback', () => pm.expect(pm.response.json().data.close_type).to.eql('feedback'));",
+            "pm.test('status_kepuasan = puas', () => pm.expect(pm.response.json().data.status_kepuasan).to.eql('puas'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"status_kepuasan\": \"puas\"\n}"},
+            "url": {"raw":"{{base_url}}/api/public/pengaduan/{{kode_tiket}}/feedback","host":["{{base_url}}"],"path":["api","public","pengaduan","{{kode_tiket}}","feedback"]}
+          }
+        },
+        {
+          "name": "8.7 Cek Status Pengaduan (Public)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Status selesai', () => pm.expect(pm.response.json().data.status).to.eql('selesai'));",
+            "pm.test('Bisa balas = false', () => pm.expect(pm.response.json().data.bisa_balas).to.be.false);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/pengaduan/cek/{{kode_tiket}}","host":["{{base_url}}"],"path":["api","public","pengaduan","cek","{{kode_tiket}}"]}
+          }
+        },
+        {
+          "name": "8.8 Admin Get Pengaduan Detail",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya kode_tiket', () => pm.expect(pm.response.json().data).to.have.property('kode_tiket'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan/{{pengaduan_id}}","host":["{{base_url}}"],"path":["api","admin","pengaduan","{{pengaduan_id}}"]}
+          }
+        },
+        {
+          "name": "8.9 Admin Get Pengaduan Thread",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya thread array', () => pm.expect(pm.response.json().data.thread).to.be.an('array'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan/{{pengaduan_id}}/thread","host":["{{base_url}}"],"path":["api","admin","pengaduan","{{pengaduan_id}}","thread"]}
+          }
+        },
+        {
+          "name": "8.10 Get Operator per Kategori",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan/operator-per-kategori/{{kategori_pengaduan_id}}","host":["{{base_url}}"],"path":["api","admin","pengaduan","operator-per-kategori","{{kategori_pengaduan_id}}"]}
+          }
+        },
+        {
+          "name": "8.11 Export Pengaduan Preview",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan/export/preview","host":["{{base_url}}"],"path":["api","admin","pengaduan","export","preview"]}
+          }
+        },
+        {
+          "name": "8.12 Export Pengaduan Excel",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Content-Type spreadsheet', () => { const ct=pm.response.headers.get('Content-Type')||''; pm.expect(ct).to.match(/spreadsheet|octet-stream/); });"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"*/*"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan/export/excel","host":["{{base_url}}"],"path":["api","admin","pengaduan","export","excel"]}
+          }
+        },
+        {
+          "name": "8.13 Export Pengaduan PDF",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Content-Type pdf', () => { const ct=pm.response.headers.get('Content-Type')||''; pm.expect(ct).to.match(/pdf/); });"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"*/*"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan/export/pdf","host":["{{base_url}}"],"path":["api","admin","pengaduan","export","pdf"]}
+          }
+        },
+        {
+          "name": "8.14 Submit Pengaduan #2 (untuk balas pengadu)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var j = pm.response.json();",
+            "if (j.data && j.data.kode_tiket) pm.collectionVariables.set('kode_tiket_2', j.data.kode_tiket);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"kategori_id\": \"{{kategori_pengaduan_id}}\",\n    \"isi_pengaduan\": \"Pengaduan kedua untuk test balas pengadu minimal 20 karakter.\"\n}"},
+            "url": {"raw":"{{base_url}}/api/public/pengaduan","host":["{{base_url}}"],"path":["api","public","pengaduan"]}
+          }
+        },
+        {
+          "name": "8.15 Pengadu Balas (Public)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var j = pm.response.json();",
+            "if (j.data && j.data.id) pm.collectionVariables.set('balasan_id', j.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"isi_balasan\": \"Terima kasih atas responnya.\"\n}"},
+            "url": {"raw":"{{base_url}}/api/public/pengaduan/{{kode_tiket_2}}/balas","host":["{{base_url}}"],"path":["api","public","pengaduan","{{kode_tiket_2}}","balas"]}
+          }
+        },
+        {
+          "name": "8.16 Get Balasan Lampiran (404 - belum upload)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 404 (tidak ada lampiran)', () => pm.response.to.have.status(404));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/pengaduan/{{kode_tiket_2}}/balasan/{{balasan_id}}/lampiran","host":["{{base_url}}"],"path":["api","public","pengaduan","{{kode_tiket_2}}","balasan","{{balasan_id}}","lampiran"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. PENGADUAN LAMPIRAN",
+      "item": [
+        {
+          "name": "9.1 Submit Pengaduan dengan Lampiran — attach image manual",
+          "event": [{"listen":"test","script":{"exec":[
+            "if (pm.response.code === 201) {",
+            "  pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "  pm.test('Kode tiket format valid', () => pm.expect(pm.response.json().data.kode_tiket).to.match(/^PGD-\\d{8}-[A-Z0-9]{4}$/));",
+            "  pm.collectionVariables.set('kode_tiket_lampiran', pm.response.json().data.kode_tiket);",
+            "} else if (pm.response.code === 422) {",
+            "  console.warn('⚠️ Lampiran belum di-attach. Attach PNG/JPG/PDF <5MB di Body > form-data > lampiran.');",
+            "  pm.test('SKIP — file belum di-attach', () => pm.expect(true).to.be.true);",
+            "} else {",
+            "  pm.test('Response unexpected', () => pm.expect(false).to.be.true);",
+            "}"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "body": {"mode":"formdata","formdata":[
+              {"key":"kategori_id","value":"{{kategori_pengaduan_id}}","type":"text"},
+              {"key":"isi_pengaduan","value":"Pengaduan dengan lampiran untuk smoke test minimal 20 karakter.","type":"text"},
+              {"key":"lampiran","type":"file","src":[]}
+            ]},
+            "url": {"raw":"{{base_url}}/api/public/pengaduan","host":["{{base_url}}"],"path":["api","public","pengaduan"]}
+          }
+        },
+        {
+          "name": "9.2 Admin Get ID Pengaduan Lampiran",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var j = pm.response.json();",
+            "var kode = pm.collectionVariables.get('kode_tiket_lampiran');",
+            "pm.test('Ada pengaduan dengan kode_tiket_lampiran', () => {",
+            "  var found = j.data.find(p => p.kode_tiket === kode);",
+            "  pm.expect(found).to.exist;",
+            "  pm.collectionVariables.set('pengaduan_lampiran_id', found.id);",
+            "});"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan?status=baru","host":["{{base_url}}"],"path":["api","admin","pengaduan"],"query":[{"key":"status","value":"baru"}]}
+          }
+        },
+        {
+          "name": "9.3 Admin Forward ke Operator",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"operator_id\": \"{{user_id}}\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/pengaduan/{{pengaduan_lampiran_id}}/forward","host":["{{base_url}}"],"path":["api","admin","pengaduan","{{pengaduan_lampiran_id}}","forward"]}
+          }
+        },
+        {
+          "name": "9.4 Operator Balas dengan Lampiran — attach PDF manual",
+          "event": [{"listen":"test","script":{"exec":[
+            "if (pm.response.code === 201) {",
+            "  pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "  pm.collectionVariables.set('balasan_lampiran_id', pm.response.json().data.id);",
+            "} else if (pm.response.code === 422) {",
+            "  console.warn('⚠️ Lampiran belum di-attach. Attach PDF/JPG/PNG <5MB di Body > form-data > lampiran.');",
+            "  pm.test('SKIP — file belum di-attach', () => pm.expect(true).to.be.true);",
+            "} else {",
+            "  pm.test('Response unexpected', () => pm.expect(false).to.be.true);",
+            "}"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_operator_baru}}"}],
+            "body": {"mode":"formdata","formdata":[
+              {"key":"isi_balasan","value":"Balasan operator dengan lampiran.","type":"text"},
+              {"key":"lampiran","type":"file","src":[]}
+            ]},
+            "url": {"raw":"{{base_url}}/api/operator/pengaduan/{{pengaduan_lampiran_id}}/balas","host":["{{base_url}}"],"path":["api","operator","pengaduan","{{pengaduan_lampiran_id}}","balas"]}
+          }
+        },
+        {
+          "name": "9.5 Stream Lampiran Pengaduan",
+          "event": [{"listen":"test","script":{"exec":[
+            "var kode = pm.collectionVariables.get('kode_tiket_lampiran');",
+            "if (!kode) { pm.test('SKIP — kode_tiket_lampiran kosong', () => pm.expect(true).to.be.true); return; }",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"*/*"}],
+            "url": {"raw":"{{base_url}}/api/public/pengaduan/{{kode_tiket_lampiran}}/lampiran","host":["{{base_url}}"],"path":["api","public","pengaduan","{{kode_tiket_lampiran}}","lampiran"]}
+          }
+        },
+        {
+          "name": "9.6 Stream Lampiran Balasan",
+          "event": [{"listen":"test","script":{"exec":[
+            "var kode = pm.collectionVariables.get('kode_tiket_lampiran');",
+            "var bid = pm.collectionVariables.get('balasan_lampiran_id');",
+            "if (!kode || !bid) { pm.test('SKIP — variabel kosong', () => pm.expect(true).to.be.true); return; }",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"*/*"}],
+            "url": {"raw":"{{base_url}}/api/public/pengaduan/{{kode_tiket_lampiran}}/balasan/{{balasan_lampiran_id}}/lampiran","host":["{{base_url}}"],"path":["api","public","pengaduan","{{kode_tiket_lampiran}}","balasan","{{balasan_lampiran_id}}","lampiran"]}
+          }
+        },
+        {
+          "name": "9.7 Stream Lampiran Kode Tiket Salah (404)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 404', () => pm.response.to.have.status(404));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/pengaduan/PGD-20260101-ZZZZ/lampiran","host":["{{base_url}}"],"path":["api","public","pengaduan","PGD-20260101-ZZZZ","lampiran"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. SURVEI - JENIS LAYANAN",
+      "item": [
+        {
+          "name": "10.1 Create Jenis Layanan Survei",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var j = pm.response.json(); if (j.data && j.data.id) pm.collectionVariables.set('jenis_id', j.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama_jenis\": \"Jenis Smoke Test {{$timestamp}}\",\n    \"urutan\": 99,\n    \"status\": true\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/survei/jenis-layanan","host":["{{base_url}}"],"path":["api","admin","survei","jenis-layanan"]}
+          }
+        },
+        {
+          "name": "10.2 Get Jenis Layanan List",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/jenis-layanan","host":["{{base_url}}"],"path":["api","admin","survei","jenis-layanan"]}
+          }
+        },
+        {
+          "name": "10.3 Update Jenis Layanan",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama_jenis\": \"Jenis Updated {{$timestamp}}\",\n    \"urutan\": 50,\n    \"status\": true\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/survei/jenis-layanan/{{jenis_id}}","host":["{{base_url}}"],"path":["api","admin","survei","jenis-layanan","{{jenis_id}}"]}
+          }
+        },
+        {
+          "name": "10.4 Toggle Status Jenis Layanan",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/jenis-layanan/{{jenis_id}}/toggle-status","host":["{{base_url}}"],"path":["api","admin","survei","jenis-layanan","{{jenis_id}}","toggle-status"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. SURVEI - PERIODE",
+      "item": [
+        {
+          "name": "11.1 Setup Tahun (4 Periode)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var j = pm.response.json(); if (j.data && j.data.length > 0) pm.collectionVariables.set('periode_id', j.data[0].id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"tahun\": 2099,\n    \"replace_existing\": true\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/survei/periode/setup-tahun","host":["{{base_url}}"],"path":["api","admin","survei","periode","setup-tahun"]}
+          }
+        },
+        {
+          "name": "11.2 Get Periode List",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/periode","host":["{{base_url}}"],"path":["api","admin","survei","periode"]}
+          }
+        },
+        {
+          "name": "11.3 Create Periode Manual (target clone)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var j = pm.response.json(); if (j.data && j.data.id) pm.collectionVariables.set('periode_extra_id', j.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama\": \"Triwulan Extra {{$timestamp}}\",\n    \"tahun\": 2098,\n    \"triwulan\": 1,\n    \"tanggal_mulai\": \"2098-01-01\",\n    \"tanggal_selesai\": \"2098-03-31\",\n    \"status\": \"nonaktif\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/survei/periode","host":["{{base_url}}"],"path":["api","admin","survei","periode"]}
+          }
+        },
+        {
+          "name": "11.4 Update Periode",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"nama\": \"Triwulan I 2099 Updated\",\n    \"tahun\": 2099,\n    \"triwulan\": 1,\n    \"tanggal_mulai\": \"2099-01-01\",\n    \"tanggal_selesai\": \"2099-03-31\",\n    \"status\": \"nonaktif\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/survei/periode/{{periode_id}}","host":["{{base_url}}"],"path":["api","admin","survei","periode","{{periode_id}}"]}
+          }
+        },
+        {
+          "name": "11.5 Aktifkan Periode TW1",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/periode/{{periode_id}}/aktifkan","host":["{{base_url}}"],"path":["api","admin","survei","periode","{{periode_id}}","aktifkan"]}
+          }
+        },
+        {
+          "name": "11.6 Nonaktifkan Periode",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/periode/{{periode_id}}/nonaktifkan","host":["{{base_url}}"],"path":["api","admin","survei","periode","{{periode_id}}","nonaktifkan"]}
+          }
+        },
+        {
+          "name": "11.7 Aktifkan Ulang Periode",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/periode/{{periode_id}}/aktifkan","host":["{{base_url}}"],"path":["api","admin","survei","periode","{{periode_id}}","aktifkan"]}
+          }
+        },
+        {
+          "name": "11.8 Nonaktifkan Semua Periode",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya jumlah', () => pm.expect(pm.response.json()).to.have.property('jumlah'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/periode/nonaktifkan-semua","host":["{{base_url}}"],"path":["api","admin","survei","periode","nonaktifkan-semua"]}
+          }
+        },
+        {
+          "name": "11.9 Aktifkan Ulang Periode (restore state)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/periode/{{periode_id}}/aktifkan","host":["{{base_url}}"],"path":["api","admin","survei","periode","{{periode_id}}","aktifkan"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. SURVEI - PERTANYAAN",
+      "item": [
+        {
+          "name": "12.1 Create Pertanyaan",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var j = pm.response.json(); if (j.data && j.data.id) pm.collectionVariables.set('pertanyaan_id', j.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"periode_id\": \"{{periode_id}}\",\n    \"teks_pertanyaan\": \"Pertanyaan Smoke Test {{$timestamp}}\",\n    \"urutan\": 100,\n    \"status\": true,\n    \"dipakai_untuk\": [\"IKM\"]\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/survei/pertanyaan","host":["{{base_url}}"],"path":["api","admin","survei","pertanyaan"]}
+          }
+        },
+        {
+          "name": "12.2 Get Pertanyaan List",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/pertanyaan?periode_id={{periode_id}}","host":["{{base_url}}"],"path":["api","admin","survei","pertanyaan"],"query":[{"key":"periode_id","value":"{{periode_id}}"}]}
+          }
+        },
+        {
+          "name": "12.3 Update Pertanyaan",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PUT",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"teks_pertanyaan\": \"Pertanyaan Updated {{$timestamp}}\",\n    \"urutan\": 100,\n    \"status\": true,\n    \"dipakai_untuk\": [\"IKM\",\"IPKP\"]\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/survei/pertanyaan/{{pertanyaan_id}}","host":["{{base_url}}"],"path":["api","admin","survei","pertanyaan","{{pertanyaan_id}}"]}
+          }
+        },
+        {
+          "name": "12.4 Toggle Status Pertanyaan",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/pertanyaan/{{pertanyaan_id}}/toggle-status","host":["{{base_url}}"],"path":["api","admin","survei","pertanyaan","{{pertanyaan_id}}","toggle-status"]}
+          }
+        },
+        {
+          "name": "12.5 Clone Pertanyaan (periode_id → periode_extra_id)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "pm.test('Pertanyaan tersalin', () => pm.expect(pm.response.json().total_disalin).to.be.at.least(1));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"dari_periode_id\": \"{{periode_id}}\",\n    \"ke_periode_id\": \"{{periode_extra_id}}\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/survei/pertanyaan/clone","host":["{{base_url}}"],"path":["api","admin","survei","pertanyaan","clone"]}
+          }
+        },
+        {
+          "name": "12.6 Create Temp Pertanyaan (untuk delete test)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 201', () => pm.response.to.have.status(201));",
+            "var j = pm.response.json(); if (j.data && j.data.id) pm.collectionVariables.set('pertanyaan_temp_id', j.data.id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"periode_id\": \"{{periode_id}}\",\n    \"teks_pertanyaan\": \"Temp Delete Test {{$timestamp}}\",\n    \"urutan\": 999,\n    \"status\": true,\n    \"dipakai_untuk\": [\"IKM\"]\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/survei/pertanyaan","host":["{{base_url}}"],"path":["api","admin","survei","pertanyaan"]}
+          }
+        },
+        {
+          "name": "12.7 Delete Pertanyaan Temp (soft delete)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/pertanyaan/{{pertanyaan_temp_id}}","host":["{{base_url}}"],"path":["api","admin","survei","pertanyaan","{{pertanyaan_temp_id}}"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "13. SURVEI - SUBMIT & HASIL",
+      "item": [
+        {
+          "name": "13.1 Get Form Survei (Kumpulkan ID Pertanyaan)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var j = pm.response.json();",
+            "if (j.data && j.data.jenis_layanan && j.data.jenis_layanan.length > 0) pm.collectionVariables.set('jenis_id', j.data.jenis_layanan[0].id);",
+            "if (j.data && j.data.pertanyaan) { pm.collectionVariables.set('pertanyaan_list', JSON.stringify(j.data.pertanyaan.map(function(p){return p.id;}))); }"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/survei/form","host":["{{base_url}}"],"path":["api","public","survei","form"]}
+          }
+        },
+        {
+          "name": "13.2 Submit Survei",
+          "event": [
+            {"listen":"prerequest","script":{"exec":[
+              "var list=pm.collectionVariables.get('pertanyaan_list');",
+              "if(list){var ids=JSON.parse(list);var jw=ids.map(function(id){return {pertanyaan_id:id,nilai:6};});pm.variables.set('jawaban_json',JSON.stringify(jw));}else{pm.variables.set('jawaban_json','[]');}",
+              "var y=new Date(Date.now()-86400000).toISOString().split('T')[0]; pm.variables.set('tanggal_ml',y);",
+              "pm.variables.set('form_loaded_at',Date.now()-35000);"
+            ],"type":"text/javascript"}},
+            {"listen":"test","script":{"exec":[
+              "pm.test('Status 201', () => pm.response.to.have.status(201));",
+              "if (pm.response.code === 201) pm.collectionVariables.set('survei_id', pm.response.json().data.id);"
+            ],"type":"text/javascript"}}
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"}],
+            "body": {"mode":"raw","raw":"{\n    \"jenis_layanan_survei_id\": \"{{jenis_id}}\",\n    \"nama_pengisi\": \"Smoke Tester {{$timestamp}}\",\n    \"no_hp\": \"081234567890\",\n    \"jenis_kelamin\": \"L\",\n    \"umur\": 30,\n    \"pendidikan_terakhir\": \"D4/S1\",\n    \"tanggal_menerima_layanan\": \"{{tanggal_ml}}\",\n    \"pekerjaan\": \"ASN\",\n    \"is_disabilitas\": false,\n    \"jenis_disabilitas\": null,\n    \"saran\": null,\n    \"website\": \"\",\n    \"form_loaded_at\": {{form_loaded_at}},\n    \"jawaban\": {{jawaban_json}}\n}"},
+            "url": {"raw":"{{base_url}}/api/public/survei/submit","host":["{{base_url}}"],"path":["api","public","survei","submit"]}
+          }
+        },
+        {
+          "name": "13.3 Get Hasil Survei",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/hasil?periode_id={{periode_id}}","host":["{{base_url}}"],"path":["api","admin","survei","hasil"],"query":[{"key":"periode_id","value":"{{periode_id}}"}]}
+          }
+        },
+        {
+          "name": "13.4 Get Responden List",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/responden?periode_id={{periode_id}}","host":["{{base_url}}"],"path":["api","admin","survei","responden"],"query":[{"key":"periode_id","value":"{{periode_id}}"}]}
+          }
+        },
+        {
+          "name": "13.5 Get Detail Responden",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya nama_pengisi', () => pm.expect(pm.response.json().data).to.have.property('nama_pengisi'));",
+            "pm.test('Punya jawaban array', () => pm.expect(pm.response.json().data.jawaban).to.be.an('array'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/responden/{{survei_id}}","host":["{{base_url}}"],"path":["api","admin","survei","responden","{{survei_id}}"]}
+          }
+        },
+        {
+          "name": "13.6 Get Tren",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/tren","host":["{{base_url}}"],"path":["api","admin","survei","tren"]}
+          }
+        },
+        {
+          "name": "13.7 Get Dashboard Survei",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/dashboard","host":["{{base_url}}"],"path":["api","admin","survei","dashboard"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "14. SURVEI - EXPORT",
+      "item": [
+        {
+          "name": "14.1 Export Preview",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/export/preview?periode_id={{periode_id}}&jenis=IKM","host":["{{base_url}}"],"path":["api","admin","survei","export","preview"],"query":[{"key":"periode_id","value":"{{periode_id}}"},{"key":"jenis","value":"IKM"}]}
+          }
+        },
+        {
+          "name": "14.2 Export Excel",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Content-Type spreadsheet', () => { const ct=pm.response.headers.get('Content-Type')||''; pm.expect(ct).to.match(/spreadsheet|octet-stream/); });"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"*/*"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/export/excel?periode_id={{periode_id}}&jenis=IKM","host":["{{base_url}}"],"path":["api","admin","survei","export","excel"],"query":[{"key":"periode_id","value":"{{periode_id}}"},{"key":"jenis","value":"IKM"}]}
+          }
+        },
+        {
+          "name": "14.3 Export PDF",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Content-Type pdf', () => { const ct=pm.response.headers.get('Content-Type')||''; pm.expect(ct).to.match(/pdf/); });"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"*/*"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/export/pdf?periode_id={{periode_id}}&jenis=IKM","host":["{{base_url}}"],"path":["api","admin","survei","export","pdf"],"query":[{"key":"periode_id","value":"{{periode_id}}"},{"key":"jenis","value":"IKM"}]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "15. SURVEI - RESPONDEN TRASH (SUPERADMIN)",
+      "item": [
+        {
+          "name": "15.1 Get Responden Trash (kosong awal)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/responden-trash?periode_id={{periode_id}}","host":["{{base_url}}"],"path":["api","admin","survei","responden-trash"],"query":[{"key":"periode_id","value":"{{periode_id}}"}]}
+          }
+        },
+        {
+          "name": "15.2 Delete Responden (soft delete)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/responden/{{survei_id}}","host":["{{base_url}}"],"path":["api","admin","survei","responden","{{survei_id}}"]}
+          }
+        },
+        {
+          "name": "15.3 Verify Responden di Trash",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var sid = pm.collectionVariables.get('survei_id');",
+            "pm.test('Responden ada di trash', () => pm.expect(pm.response.json().data.find(s=>s.id===sid)).to.exist);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/responden-trash?periode_id={{periode_id}}","host":["{{base_url}}"],"path":["api","admin","survei","responden-trash"],"query":[{"key":"periode_id","value":"{{periode_id}}"}]}
+          }
+        },
+        {
+          "name": "15.4 Restore Responden",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Message dipulihkan', () => pm.expect((pm.response.json().message||'').toLowerCase()).to.match(/dipulihkan/));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/survei/responden/{{survei_id}}/restore","host":["{{base_url}}"],"path":["api","admin","survei","responden","{{survei_id}}","restore"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "16. DASHBOARD",
+      "item": [
+        {
+          "name": "16.1 Admin Dashboard",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/dashboard","host":["{{base_url}}"],"path":["api","admin","dashboard"]}
+          }
+        },
+        {
+          "name": "16.2 Operator Dashboard",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_operator_baru}}"}],
+            "url": {"raw":"{{base_url}}/api/operator/dashboard","host":["{{base_url}}"],"path":["api","operator","dashboard"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "17. LOG AKTIVITAS",
+      "item": [
+        {
+          "name": "17.1 Get Log List",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var j = pm.response.json();",
+            "if (j.data && j.data.length > 0) pm.collectionVariables.set('log_id', j.data[0].id);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/log-aktivitas","host":["{{base_url}}"],"path":["api","admin","log-aktivitas"]}
+          }
+        },
+        {
+          "name": "17.2 Get Log Filters",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Ada admins, actions, moduls', () => { var j=pm.response.json(); pm.expect(j.data).to.have.property('admins'); pm.expect(j.data).to.have.property('actions'); pm.expect(j.data).to.have.property('moduls'); });"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/log-aktivitas/filters","host":["{{base_url}}"],"path":["api","admin","log-aktivitas","filters"]}
+          }
+        },
+        {
+          "name": "17.3 Verify auth.login.failed Log",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Minimal 1 log', () => pm.expect(pm.response.json().data.length).to.be.at.least(1));",
+            "pm.test('admin_role = guest', () => pm.expect(pm.response.json().data[0].admin_role).to.eql('guest'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/log-aktivitas?action=auth.login.failed","host":["{{base_url}}"],"path":["api","admin","log-aktivitas"],"query":[{"key":"action","value":"auth.login.failed"}]}
+          }
+        },
+        {
+          "name": "17.4 Get Log Arsip",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/log-aktivitas/arsip","host":["{{base_url}}"],"path":["api","admin","log-aktivitas","arsip"]}
+          }
+        },
+        {
+          "name": "17.5 Get Log Meta",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/log-aktivitas/meta","host":["{{base_url}}"],"path":["api","admin","log-aktivitas","meta"]}
+          }
+        },
+        {
+          "name": "17.6 Delete Log (soft delete)",
+          "event": [{"listen":"test","script":{"exec":[
+            "var logId = pm.collectionVariables.get('log_id');",
+            "if (!logId) { pm.test('SKIP — log_id kosong', () => pm.expect(true).to.be.true); return; }",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Content-Type","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "body": {"mode":"raw","raw":"{\n    \"reason\": \"Smoke test cleanup — hapus log untuk verify soft delete\"\n}"},
+            "url": {"raw":"{{base_url}}/api/admin/log-aktivitas/{{log_id}}","host":["{{base_url}}"],"path":["api","admin","log-aktivitas","{{log_id}}"]}
+          }
+        },
+        {
+          "name": "17.7 Restore Log",
+          "event": [{"listen":"test","script":{"exec":[
+            "var logId = pm.collectionVariables.get('log_id');",
+            "if (!logId) { pm.test('SKIP — log_id kosong', () => pm.expect(true).to.be.true); return; }",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/log-aktivitas/{{log_id}}/restore","host":["{{base_url}}"],"path":["api","admin","log-aktivitas","{{log_id}}","restore"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "18. PUBLIC ENDPOINTS",
+      "item": [
+        {
+          "name": "18.1 List Layanan Publik",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Ada layanan (dari 4.1)', () => pm.expect(pm.response.json().data.length).to.be.at.least(1));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/layanan","host":["{{base_url}}"],"path":["api","public","layanan"]}
+          }
+        },
+        {
+          "name": "18.2 Detail Layanan Publik",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya judul', () => pm.expect(pm.response.json().data).to.have.property('judul'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/layanan/{{layanan_id}}","host":["{{base_url}}"],"path":["api","public","layanan","{{layanan_id}}"]}
+          }
+        },
+        {
+          "name": "18.3 Kategori Layanan Publik",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var j = pm.response.json();",
+            "if (j.data.length > 0) pm.test('jumlah_layanan ada', () => pm.expect(j.data[0]).to.have.property('jumlah_layanan'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/kategori-layanan","host":["{{base_url}}"],"path":["api","public","kategori-layanan"]}
+          }
+        },
+        {
+          "name": "18.4 Pengaturan Publik",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var j = pm.response.json();",
+            "pm.test('Punya kontak & beranda', () => { pm.expect(j.data).to.have.property('kontak'); pm.expect(j.data).to.have.property('beranda'); });"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/pengaturan","host":["{{base_url}}"],"path":["api","public","pengaturan"]}
+          }
+        },
+        {
+          "name": "18.5 Running Text Publik",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Teks dari 2.7', () => pm.expect(pm.response.json().data.teks).to.eql('Smoke test berjalan lancar'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/running-text","host":["{{base_url}}"],"path":["api","public","running-text"]}
+          }
+        },
+        {
+          "name": "18.6 Beranda Publik",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Punya statistik pengaduan', () => pm.expect(pm.response.json().data.statistik.pengaduan).to.have.property('total'));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/beranda","host":["{{base_url}}"],"path":["api","public","beranda"]}
+          }
+        },
+        {
+          "name": "18.7 Portal Publik",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Portal Smoke Test ada', () => pm.expect(pm.response.json().data.find(p=>p.nama.startsWith('Portal Smoke'))).to.exist);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/portal","host":["{{base_url}}"],"path":["api","public","portal"]}
+          }
+        },
+        {
+          "name": "18.8 Survei Periode Aktif",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/survei/periode-aktif","host":["{{base_url}}"],"path":["api","public","survei","periode-aktif"]}
+          }
+        },
+        {
+          "name": "18.9 Survei Hasil Publik",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status valid', () => pm.expect([200,404]).to.include(pm.response.code));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/survei/hasil-publik?periode_id={{periode_id}}","host":["{{base_url}}"],"path":["api","public","survei","hasil-publik"],"query":[{"key":"periode_id","value":"{{periode_id}}"}]}
+          }
+        },
+        {
+          "name": "18.10 Survei Periode Tersedia",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/survei/periode-tersedia","host":["{{base_url}}"],"path":["api","public","survei","periode-tersedia"]}
+          }
+        },
+        {
+          "name": "18.11 Pengaduan Kategori (Publik)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/pengaduan/kategori","host":["{{base_url}}"],"path":["api","public","pengaduan","kategori"]}
+          }
+        },
+        {
+          "name": "18.12 Pengaduan Lampiran (404 - tidak ada)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status valid', () => pm.expect([200,404]).to.include(pm.response.code));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/pengaduan/{{kode_tiket}}/lampiran","host":["{{base_url}}"],"path":["api","public","pengaduan","{{kode_tiket}}","lampiran"]}
+          }
+        },
+        {
+          "name": "18.13 Dokumen Unduh (validasi 404)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 404 (dokumen_id kosong)', () => pm.response.to.have.status(404));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/dokumen/00000000-0000-0000-0000-000000000000/unduh","host":["{{base_url}}"],"path":["api","public","dokumen","00000000-0000-0000-0000-000000000000","unduh"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "19. TRACKING PILKB (PUBLIC)",
+      "item": [
+        {
+          "name": "19.1 Get 10 Usulan Terbaru PILKB",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "var j = pm.response.json();",
+            "pm.test('success = true', () => pm.expect(j.success).to.be.true);",
+            "pm.test('total <= 10', () => pm.expect(j.total).to.be.at.most(10));",
+            "pm.test('total = data.length', () => pm.expect(j.total).to.equal(j.data.length));",
+            "pm.test('NIP di-mask (ada *)', () => {",
+            "  j.data.forEach(r => { if (r.nip) pm.expect(r.nip).to.match(/\\*/); });",
+            "});",
+            "pm.test('Nama di-mask (inisial)', () => {",
+            "  j.data.forEach(r => { if (r.nama) pm.expect(r.nama).to.match(/^([A-Z]\\.\\s?)+$/); });",
+            "});",
+            "pm.test('Tidak ada NIP 18 digit penuh di body', () => {",
+            "  pm.expect(pm.response.text().match(/\\b\\d{18}\\b/)).to.be.null;",
+            "});"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"}],
+            "url": {"raw":"{{base_url}}/api/public/tracking-pilkb","host":["{{base_url}}"],"path":["api","public","tracking-pilkb"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "20. SUPERADMIN - USER TOGGLE & RESET",
+      "item": [
+        {
+          "name": "20.1 Toggle Aktif User (Off) ⚠️ REVOKE TOKEN",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('is_active = false', () => pm.expect(pm.response.json().data.is_active).to.be.false);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/users/{{user_id}}/toggle-aktif","host":["{{base_url}}"],"path":["api","admin","users","{{user_id}}","toggle-aktif"]}
+          },
+          "description":"⚠️ PERHATIAN: revoke semua token user. token_operator_baru akan 401 setelah ini. WAJIB setelah folder 08 & 09."
+        },
+        {
+          "name": "20.2 Toggle Aktif User (On — restore)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('is_active = true', () => pm.expect(pm.response.json().data.is_active).to.be.true);"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "PATCH",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/users/{{user_id}}/toggle-aktif","host":["{{base_url}}"],"path":["api","admin","users","{{user_id}}","toggle-aktif"]}
+          }
+        },
+        {
+          "name": "20.3 Reset Password User",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status 200', () => pm.response.to.have.status(200));",
+            "pm.test('Message sebut reset/default', () => pm.expect((pm.response.json().message||'').toLowerCase()).to.match(/reset|default/));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/users/{{user_id}}/reset-password","host":["{{base_url}}"],"path":["api","admin","users","{{user_id}}","reset-password"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "21. CLEANUP (DELETE OPERATIONS)",
+      "item": [
+        {
+          "name": "21.1 Delete Dokumen (soft delete)",
+          "event": [{"listen":"test","script":{"exec":[
+            "var dokId = pm.collectionVariables.get('dokumen_id');",
+            "if (!dokId) { pm.test('SKIP — dokumen_id kosong', () => pm.expect(true).to.be.true); return; }",
+            "pm.test('Status 200', () => pm.response.to.have.status(200));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/dokumen/{{dokumen_id}}","host":["{{base_url}}"],"path":["api","admin","dokumen","{{dokumen_id}}"]}
+          }
+        },
+        {
+          "name": "21.2 Delete Layanan (soft delete)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/layanan/{{layanan_id}}","host":["{{base_url}}"],"path":["api","admin","layanan","{{layanan_id}}"]}
+          }
+        },
+        {
+          "name": "21.3 Delete Kategori Layanan (soft delete)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/kategori-layanan/{{kategori_layanan_id}}","host":["{{base_url}}"],"path":["api","admin","kategori-layanan","{{kategori_layanan_id}}"]}
+          }
+        },
+        {
+          "name": "21.4 Delete Portal (soft delete)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/portal/{{portal_id}}","host":["{{base_url}}"],"path":["api","admin","portal","{{portal_id}}"]}
+          }
+        },
+        {
+          "name": "21.5 Delete Kategori Pengaduan (soft delete)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status valid (422 expected karena ada pengaduan)', () => pm.expect([200,422]).to.include(pm.response.code));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/kategori-pengaduan/{{kategori_pengaduan_id}}","host":["{{base_url}}"],"path":["api","admin","kategori-pengaduan","{{kategori_pengaduan_id}}"]}
+          },
+          "description":"Kemungkinan 422 karena masih ada pengaduan terkait. Ini VALID — guard bekerja."
+        },
+        {
+          "name": "21.6 Delete Bidang (soft delete)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status valid', () => pm.expect([200,422]).to.include(pm.response.code));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/bidang/{{bidang_id}}","host":["{{base_url}}"],"path":["api","admin","bidang","{{bidang_id}}"]}
+          }
+        },
+        {
+          "name": "21.7 Delete User Operator (soft delete)",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status valid (200 = sukses, 422 = masih ada pengaduan)', () => pm.expect([200,422]).to.include(pm.response.code));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "DELETE",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/admin/users/{{user_id}}","host":["{{base_url}}"],"path":["api","admin","users","{{user_id}}"]}
+          }
+        }
+      ]
+    },
+    {
+      "name": "22. LOGOUT",
+      "item": [
+        {
+          "name": "22.1 Logout Admin",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/auth/logout","host":["{{base_url}}"],"path":["api","auth","logout"]}
+          }
+        },
+        {
+          "name": "22.2 Verify Token Admin Revoked (401)",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 401', () => pm.response.to.have.status(401));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "GET",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_admin}}"}],
+            "url": {"raw":"{{base_url}}/api/auth/me","host":["{{base_url}}"],"path":["api","auth","me"]}
+          }
+        },
+        {
+          "name": "22.3 Logout Superadmin",
+          "event": [{"listen":"test","script":{"exec":["pm.test('Status 200', () => pm.response.to.have.status(200));"],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_super}}"}],
+            "url": {"raw":"{{base_url}}/api/auth/logout","host":["{{base_url}}"],"path":["api","auth","logout"]}
+          }
+        },
+        {
+          "name": "22.4 Logout Operator Baru",
+          "event": [{"listen":"test","script":{"exec":[
+            "pm.test('Status valid', () => pm.expect([200,401]).to.include(pm.response.code));"
+          ],"type":"text/javascript"}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key":"Accept","value":"application/json"},{"key":"Authorization","value":"Bearer {{token_operator_baru}}"}],
+            "url": {"raw":"{{base_url}}/api/auth/logout","host":["{{base_url}}"],"path":["api","auth","logout"]}
+          },
+          "description":"401 jika token_operator_baru sudah direvoke di 20.1. Test toleran."
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {"key":"base_url","value":"http://localhost:8000"},
+    {"key":"token_super","value":""},
+    {"key":"token_admin","value":""},
+    {"key":"token_operator_seeder","value":""},
+    {"key":"token_operator_baru","value":""},
+    {"key":"operator_seeder_id","value":""},
+    {"key":"bidang_id","value":""},
+    {"key":"user_id","value":""},
+    {"key":"user_nip","value":""},
+    {"key":"kategori_layanan_id","value":""},
+    {"key":"layanan_id","value":""},
+    {"key":"kategori_pengaduan_id","value":""},
+    {"key":"kode_tiket","value":""},
+    {"key":"kode_tiket_2","value":""},
+    {"key":"kode_tiket_lampiran","value":""},
+    {"key":"pengaduan_id","value":""},
+    {"key":"pengaduan_lampiran_id","value":""},
+    {"key":"balasan_id","value":""},
+    {"key":"balasan_lampiran_id","value":""},
+    {"key":"periode_id","value":""},
+    {"key":"periode_extra_id","value":""},
+    {"key":"jenis_id","value":""},
+    {"key":"pertanyaan_id","value":""},
+    {"key":"pertanyaan_temp_id","value":""},
+    {"key":"pertanyaan_list","value":""},
+    {"key":"survei_id","value":""},
+    {"key":"portal_id","value":""},
+    {"key":"log_id","value":""},
+    {"key":"dokumen_id","value":""},
+    {"key":"logo_path","value":""}
+  ]
+}

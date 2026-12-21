@@ -1,0 +1,63 @@
+# ============================================================
+# LARAVEL
+# ============================================================
+/node_modules
+/public/build
+/public/hot
+/public/storage
+/storage/*.key
+/storage/pail
+/vendor
+.env
+.env.backup
+.env.production
+.env.testing
+.phpactor.json
+.phpunit.result.cache
+Homestead.json
+Homestead.yaml
+auth.json
+npm-debug.log
+yarn-error.log
+/.fleet
+/.idea
+/.nova
+/.vscode
+/.zed
+*.log
+
+# ============================================================
+# OS / IDE
+# ============================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ============================================================
+# UPLOADED FILES
+# ============================================================
+/storage/app/public/logos/*
+/storage/app/public/dokumen/*
+!/storage/app/public/logos/.gitkeep
+!/storage/app/public/dokumen/.gitkeep
+
+# ============================================================
+# LARAVEL STORAGE
+# ============================================================
+/bootstrap/cache/*.php
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/logs/*
+!/storage/framework/cache/.gitkeep
+!/storage/framework/sessions/.gitkeep
+!/storage/framework/views/.gitkeep
+!/storage/logs/.gitkeep
+**/caddy
+frankenphp
+frankenphp-worker.php
