@@ -2,7 +2,6 @@
   "info": {
     "_postman_id": "b5a6c7d8-e9f0-1234-5678-90abcdef1234",
     "name": "SIPP API Collection",
-    "description": "Collection lengkap semua endpoint SIPP.\n\nURUTAN WAJIB:\n00 → 22 (top-to-bottom)\n\nCATATAN:\n• Folder 00 wajib pertama — login & ganti password semua role\n• Folder 20 (toggle off) WAJIB setelah folder 08 & 09 (karena revoke token operator)\n• Folder 21 (cleanup) WAJIB sebelum 22 (logout)\n• Beberapa request butuh FILE ATTACH manual (form-data)\n• Butuh DB fresh dari `php artisan migrate:fresh --seed`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
