@@ -15,7 +15,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * akses (jika diperlukan) ditangani di controller masing-masing.
  * Validasi inti mencakup isi balasan wajib (1–5000 karakter) dan
  * lampiran opsional berupa file PDF/JPG/JPEG/PNG dengan ukuran
- * maksimal 5 MB.
+ * maksimal 2 MB.
  */
 class BalasPengaduanRequest extends FormRequest
 {
@@ -38,7 +38,7 @@ class BalasPengaduanRequest extends FormRequest
      *
      * - `isi_balasan` : wajib, string, minimal 1 karakter, maksimal 5000.
      * - `lampiran`    : opsional, file, ekstensi/MIME pdf/jpg/jpeg/png,
-     *   ukuran maksimal 5 MB (5120 KB).
+     *   ukuran maksimal 2 MB.
      *
      * @return array<string, array<int, string>>
      */
@@ -46,7 +46,7 @@ class BalasPengaduanRequest extends FormRequest
     {
         return [
             'isi_balasan' => ['required', 'string', 'min:1', 'max:5000'],
-            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
         ];
     }
 
@@ -60,7 +60,7 @@ class BalasPengaduanRequest extends FormRequest
             'isi_balasan.required' => 'Isi balasan wajib diisi.',
             'isi_balasan.max' => 'Isi balasan maksimal 5000 karakter.',
             'lampiran.mimes' => 'Lampiran harus PDF, JPG, JPEG, atau PNG.',
-            'lampiran.max' => 'Ukuran lampiran maksimal 5 MB.',
+            'lampiran.max' => 'Ukuran lampiran maksimal 2 MB.',
         ];
     }
 }

@@ -12,7 +12,7 @@ use Illuminate\Validation\Rule;
  * - `kategori_id`  : wajib, harus merujuk pada kategori aktif.
  * - `isi_pengaduan`: wajib, string 20–5000 karakter. Teks bebas;
  *   XSS di-escape saat render dan SQL injection dicegah oleh Eloquent.
- * - `lampiran`     : opsional, file PDF/JPG/JPEG/PNG maks 5 MB.
+ * - `lampiran`     : opsional, file PDF/JPG/JPEG/PNG maks 2 MB.
  *
  */
 class StorePengaduanRequest extends FormRequest
@@ -48,7 +48,7 @@ class StorePengaduanRequest extends FormRequest
                 Rule::exists('kategori_pengaduan', 'id')->whereNull('deleted_at'),
             ],
             'isi_pengaduan' => ['required', 'string', 'min:20', 'max:5000'],
-            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:5120'],
+            'lampiran' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:2048'],
         ];
     }
 
@@ -69,7 +69,7 @@ class StorePengaduanRequest extends FormRequest
             'isi_pengaduan.min'      => 'Isi pengaduan minimal 20 karakter.',
             'isi_pengaduan.max'      => 'Isi pengaduan maksimal 5000 karakter.',
             'lampiran.mimes'         => 'Lampiran harus PDF, JPG, JPEG, atau PNG.',
-            'lampiran.max'           => 'Ukuran lampiran maksimal 5 MB.',
+            'lampiran.max'           => 'Ukuran lampiran maksimal 2 MB.',
         ];
     }
 

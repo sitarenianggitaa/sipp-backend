@@ -76,7 +76,8 @@ class FeedbackPengaduanRequest extends FormRequest
             'status_kepuasan.required' => 'Status kepuasan wajib dipilih.',
             'status_kepuasan.in' => 'Status kepuasan harus "puas" atau "tidak_puas".',
             'alasan_tidak_puas.required_if' => 'Alasan wajib diisi jika Anda memilih "tidak puas".',
-            'alasan_tidak_puas.max' => 'Alasan maksimal 1000 karakter.',
+            'alasan_tidak_puas.
+            ' => 'Alasan maksimal 1000 karakter.',
         ];
     }
 }

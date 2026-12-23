@@ -15,7 +15,7 @@ use Illuminate\Validation\Rule;
  * - `jenis`           : wajib, harus salah satu dari "SOP",
  *   "Standar Pelayanan", atau "Maklumat Pelayanan".
  * - `file`            : wajib, berupa file, dengan MIME/ekstensi
- *   pdf/doc/docx dan ukuran maksimal 10 MB (10240 KB).
+ *   pdf/doc/docx dan ukuran maksimal 2 MB.
  */
 class StoreDokumenRequest extends FormRequest
 {
@@ -41,7 +41,7 @@ class StoreDokumenRequest extends FormRequest
      * - `jenis`           : wajib, salah satu dari `SOP`,
      *   `Standar Pelayanan`, atau `Maklumat Pelayanan`.
      * - `file`            : wajib, file, ekstensi/MIME pdf/doc/docx,
-     *   ukuran maksimal 10 MB (10240 KB).
+     *   ukuran maksimal 2 MB.
      *
      * @return array<string, array<int, mixed>>
      */
@@ -54,7 +54,7 @@ class StoreDokumenRequest extends FormRequest
                 Rule::exists('layanan_info', 'id')->whereNull('deleted_at'),
             ],
             'jenis' => ['required', 'in:SOP,Standar Pelayanan,Maklumat Pelayanan'],
-            'file' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
+            'file' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:2048'],
         ];
     }
 
@@ -71,7 +71,7 @@ class StoreDokumenRequest extends FormRequest
             'jenis.required' => 'Jenis dokumen wajib dipilih.',
             'file.required' => 'File dokumen wajib diunggah.',
             'file.mimes' => 'Format file harus PDF, DOC, atau DOCX.',
-            'file.max' => 'Ukuran file maksimal 10 MB.',
+            'file.max' => 'Ukuran file maksimal 2 MB.',
         ];
     }
 }
